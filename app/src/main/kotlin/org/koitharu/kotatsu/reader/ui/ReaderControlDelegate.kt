@@ -44,6 +44,11 @@ class ReaderControlDelegate(
 		processAction(action)
 	}
 
+	fun onGridDoubleTouch(area: TapGridArea) {
+		val action = tapGridSettings.getDoubleTapAction(area) ?: return
+		processAction(action)
+	}
+
 	fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
 		when (keyCode) {
 			KeyEvent.KEYCODE_NAVIGATE_NEXT,
@@ -101,6 +106,7 @@ class ReaderControlDelegate(
 			TapAction.CHAPTER_PREV -> listener.switchChapterBy(-1)
 			TapAction.TOGGLE_UI -> listener.toggleUiVisibility()
 			TapAction.SHOW_MENU -> listener.openMenu()
+			TapAction.MAGNIFIER -> listener.zoomIn()
 		}
 	}
 
@@ -147,6 +153,8 @@ class ReaderControlDelegate(
 		fun onScrollTimerClick(isLongClick: Boolean)
 
 		fun toggleScreenOrientation()
+
+		fun zoomIn()
 
 		fun isReaderResumed(): Boolean
 	}

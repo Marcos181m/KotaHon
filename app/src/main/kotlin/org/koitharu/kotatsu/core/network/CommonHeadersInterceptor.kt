@@ -12,6 +12,7 @@ import org.koitharu.kotatsu.core.model.MangaSource
 import org.koitharu.kotatsu.core.parser.MangaLoaderContextImpl
 import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.core.parser.ParserMangaRepository
+import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.MangaParserSource
 import org.koitharu.kotatsu.parsers.model.MangaSource
@@ -25,6 +26,7 @@ import javax.inject.Singleton
 class CommonHeadersInterceptor @Inject constructor(
 	private val mangaRepositoryFactoryLazy: Lazy<MangaRepository.Factory>,
 	private val mangaLoaderContextLazy: Lazy<MangaLoaderContextImpl>,
+	private val appSettings: AppSettings,
 ) : Interceptor {
 
 	override fun intercept(chain: Chain): Response {
@@ -44,6 +46,11 @@ class CommonHeadersInterceptor @Inject constructor(
 			.removeAll(CommonHeaders.MANGA_SOURCE)
 		repository?.getRequestHeaders()?.let {
 			headersBuilder.mergeWith(it, replaceExisting = false)
+		}
+		if (repository != null) {
+			appSettings.customNetworkHeaders.forEach { (name, value) ->
+				headersBuilder.trySet(name, value)
+			}
 		}
 		if (headersBuilder[CommonHeaders.USER_AGENT] == null) {
 			headersBuilder[CommonHeaders.USER_AGENT] = mangaLoaderContextLazy.get().getDefaultUserAgent()

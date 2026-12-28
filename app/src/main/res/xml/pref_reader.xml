@@ -29,6 +29,32 @@
 		android:summary="@string/reader_zoom_buttons_summary"
 		android:title="@string/reader_zoom_buttons" />
 
+	<PreferenceCategory
+		android:title="@string/ai_translation_settings"
+		app:allowDividerAbove="true">
+
+		<EditTextPreference
+			android:key="ai_translation_endpoint"
+			android:summary="@string/ai_translation_endpoint_summary"
+			android:title="@string/ai_translation_endpoint" />
+
+		<EditTextPreference
+			android:inputType="textPassword"
+			android:key="ai_translation_api_key"
+			android:title="@string/ai_translation_api_key" />
+
+		<EditTextPreference
+			android:defaultValue="gpt-4o-mini"
+			android:key="ai_translation_model"
+			android:title="@string/ai_translation_model" />
+
+		<EditTextPreference
+			android:defaultValue="Spanish"
+			android:key="ai_translation_target_language"
+			android:title="@string/ai_translation_target_language" />
+
+	</PreferenceCategory>
+
 	<SwitchPreferenceCompat
 		android:defaultValue="true"
 		android:key="webtoon_zoom"

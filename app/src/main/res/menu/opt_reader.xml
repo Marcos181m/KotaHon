@@ -10,4 +10,10 @@
 		android:visible="false"
 		app:showAsAction="always" />
 
+	<item
+		android:id="@+id/action_translate"
+		android:icon="@drawable/ic_language"
+		android:title="@string/translate_by_ai"
+		app:showAsAction="ifRoom" />
+
 </menu>

@@ -4,8 +4,10 @@ import android.content.DialogInterface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.view.GestureDetector
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import androidx.activity.viewModels
@@ -19,7 +21,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.util.ext.consumeAllSystemBarsInsets
-import org.koitharu.kotatsu.core.util.ext.findKeyByValue
 import org.koitharu.kotatsu.core.util.ext.getThemeDrawable
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
@@ -30,8 +31,7 @@ import java.util.EnumMap
 import androidx.appcompat.R as appcompatR
 
 @AndroidEntryPoint
-class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding>(), View.OnClickListener,
-	View.OnLongClickListener {
+class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding>() {
 
 	private val viewModel: ReaderTapGridConfigViewModel by viewModels()
 
@@ -51,9 +51,32 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 		controls[TapGridArea.BOTTOM_CENTER] = viewBinding.textViewBottomCenter
 		controls[TapGridArea.BOTTOM_RIGHT] = viewBinding.textViewBottomRight
 
-		controls.forEach { (_, view) ->
-			view.setOnClickListener(this)
-			view.setOnLongClickListener(this)
+		controls.forEach { (area, view) ->
+			view.setOnTouchListener(
+				GestureDetector(
+					view.context,
+					object : GestureDetector.SimpleOnGestureListener() {
+						override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+							showActionSelector(area, isLongTap = false, isDoubleTap = false)
+							return true
+						}
+
+						override fun onLongPress(e: MotionEvent) {
+							showActionSelector(area, isLongTap = true, isDoubleTap = false)
+						}
+
+						override fun onDoubleTap(e: MotionEvent): Boolean {
+							showActionSelector(area, isLongTap = false, isDoubleTap = true)
+							return true
+						}
+					},
+				).let { detector ->
+					View.OnTouchListener { _, event ->
+						detector.onTouchEvent(event)
+						true
+					}
+				},
+			)
 		}
 
 		viewModel.content.observe(this, ::onContentChanged)
@@ -91,17 +114,6 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 		}
 	}
 
-	override fun onClick(v: View) {
-		val area = controls.findKeyByValue(v) ?: return
-		showActionSelector(area, isLongTap = false)
-	}
-
-	override fun onLongClick(v: View?): Boolean {
-		val area = controls.findKeyByValue(v) ?: return false
-		showActionSelector(area, isLongTap = true)
-		return true
-	}
-
 	private fun onContentChanged(content: Map<TapGridArea, ReaderTapGridConfigViewModel.TapActions>) {
 		controls.forEach { (area, view) ->
 			val actions = content[area]
@@ -115,6 +127,11 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 				bold {
 					appendLine(actions?.longTapAction.getText())
 				}
+				appendLine()
+				appendLine(getString(R.string.double_tap_action))
+				bold {
+					appendLine(actions?.doubleTapAction.getText())
+				}
 			}
 			view.background = createBackground(actions?.tapAction)
 		}
@@ -127,12 +144,21 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 		getString(R.string.none)
 	}
 
-	private fun showActionSelector(area: TapGridArea, isLongTap: Boolean) {
+	private fun showActionSelector(area: TapGridArea, isLongTap: Boolean, isDoubleTap: Boolean) {
 		val selectedItem = viewModel.content.value[area]?.run {
-			if (isLongTap) longTapAction else tapAction
+			when {
+				isDoubleTap -> doubleTapAction
+				isLongTap -> longTapAction
+				else -> tapAction
+			}
 		}?.ordinal ?: -1
 		val listener = DialogInterface.OnClickListener { dialog, which ->
-			viewModel.setTapAction(area, isLongTap, TapAction.entries.getOrNull(which - 1))
+			val action = TapAction.entries.getOrNull(which - 1)
+			if (isDoubleTap) {
+				viewModel.setDoubleTapAction(area, action)
+			} else {
+				viewModel.setTapAction(area, isLongTap, action)
+			}
 			dialog.dismiss()
 		}
 		val names = arrayOfNulls<String>(TapAction.entries.size + 1)
@@ -140,7 +166,13 @@ class ReaderTapGridConfigActivity : BaseActivity<ActivityReaderTapActionsBinding
 		TapAction.entries.forEachIndexed { index, action -> names[index + 1] = getString(action.nameStringResId) }
 		MaterialAlertDialogBuilder(this)
 			.setSingleChoiceItems(names, selectedItem + 1, listener)
-			.setTitle(if (isLongTap) R.string.long_tap_action else R.string.tap_action)
+			.setTitle(
+				when {
+					isDoubleTap -> R.string.double_tap_action
+					isLongTap -> R.string.long_tap_action
+					else -> R.string.tap_action
+				},
+			)
 			.setIcon(R.drawable.ic_tap)
 			.setNegativeButton(android.R.string.cancel, null)
 			.show()
