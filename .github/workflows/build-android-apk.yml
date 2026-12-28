@@ -34,11 +34,20 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
 
+      - name: Cache Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-signing-key-v1-${{ github.ref_name }}
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
         run: ./gradlew --no-daemon '-Dorg.gradle.jvmargs=-Xmx4096M -XX:MaxMetaspaceSize=1024M -Dkotlin.daemon.jvm.options=-Xmx2048M -Dfile.encoding=UTF-8' :app:assembleDebug
+
+      - name: Verify APK signature
+        run: "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
