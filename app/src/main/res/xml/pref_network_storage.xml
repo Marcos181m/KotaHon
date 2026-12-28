@@ -59,6 +59,13 @@
         android:summary="@string/ignore_ssl_errors_summary"
         android:title="@string/ignore_ssl_errors" />
 
+    <EditTextPreference
+        android:inputType="textMultiLine|textCapSentences"
+        android:key="custom_network_headers"
+        android:summary="@string/custom_network_headers_summary"
+        android:title="@string/custom_network_headers"
+        app:allowDividerAbove="true" />
+
     <SwitchPreferenceCompat
         android:key="no_offline"
         android:summary="@string/disable_connectivity_check_summary"

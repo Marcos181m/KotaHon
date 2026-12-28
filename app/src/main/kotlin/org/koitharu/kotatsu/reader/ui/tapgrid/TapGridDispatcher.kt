@@ -34,9 +34,14 @@ class TapGridDispatcher(
 		return listener.onGridTouch(area)
 	}
 
-	override fun onDoubleTapEvent(e: MotionEvent): Boolean {
-		isDispatching = false // ignore long press after double tap
-		return super.onDoubleTapEvent(e)
+	override fun onDoubleTap(e: MotionEvent): Boolean {
+		if (!isDispatching) {
+			return super.onDoubleTapEvent(e)
+		}
+		val area = getArea(e.rawX, e.rawY) ?: return false
+		listener.onGridDoubleTouch(area)
+		isDispatching = false
+		return true
 	}
 
 	override fun onLongPress(event: MotionEvent) {
@@ -87,6 +92,8 @@ class TapGridDispatcher(
 		fun onGridTouch(area: TapGridArea): Boolean
 
 		fun onGridLongTouch(area: TapGridArea)
+
+		fun onGridDoubleTouch(area: TapGridArea)
 
 		fun onProcessTouch(rawX: Int, rawY: Int): Boolean
 	}

@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
 import androidx.activity.viewModels
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.Insets
@@ -29,6 +30,7 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -49,6 +51,7 @@ import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.core.ui.BaseFullscreenActivity
 import org.koitharu.kotatsu.core.ui.dialog.buildAlertDialog
 import org.koitharu.kotatsu.core.ui.dialog.setCheckbox
+import org.koitharu.kotatsu.core.ui.dialog.setEditText
 import org.koitharu.kotatsu.core.ui.util.MenuInvalidator
 import org.koitharu.kotatsu.core.ui.widgets.ZoomControl
 import org.koitharu.kotatsu.core.util.IdlingDetector
@@ -63,6 +66,7 @@ import org.koitharu.kotatsu.core.util.ext.zipWithPrevious
 import org.koitharu.kotatsu.databinding.ActivityReaderBinding
 import org.koitharu.kotatsu.details.ui.pager.pages.PagesSavedObserver
 import org.koitharu.kotatsu.parsers.model.MangaChapter
+import org.koitharu.kotatsu.reader.data.AiTranslationRepository
 import org.koitharu.kotatsu.reader.data.TapGridSettings
 import org.koitharu.kotatsu.reader.domain.TapGridArea
 import org.koitharu.kotatsu.reader.ui.config.ReaderConfigSheet
@@ -96,6 +100,9 @@ class ReaderActivity :
 
     @Inject
     lateinit var scrollTimerFactory: ScrollTimer.Factory
+
+    @Inject
+    lateinit var aiTranslationRepository: AiTranslationRepository
 
     @Inject
     lateinit var screenOrientationHelper: ScreenOrientationHelper
@@ -194,7 +201,7 @@ class ReaderActivity :
         viewModel.isZoomControlsEnabled.observe(this) {
             viewBinding.zoomControl.isVisible = it
         }
-        addMenuProvider(ReaderMenuProvider(viewModel))
+        addMenuProvider(ReaderMenuProvider(viewModel) { showTranslationDialog() })
 
         observeWindowLayout()
 
@@ -292,6 +299,12 @@ class ReaderActivity :
     override fun onGridLongTouch(area: TapGridArea) {
         if (isReaderResumed()) {
             controlDelegate.onGridLongTouch(area)
+        }
+    }
+
+    override fun onGridDoubleTouch(area: TapGridArea) {
+        if (isReaderResumed()) {
+            controlDelegate.onGridDoubleTouch(area)
         }
     }
 
@@ -449,6 +462,10 @@ class ReaderActivity :
         setUiIsVisible(!viewBinding.appbarTop.isVisible)
     }
 
+    override fun zoomIn() {
+        readerManager.currentReader?.onZoomIn()
+    }
+
     override fun isReaderResumed(): Boolean {
         val reader = readerManager.currentReader ?: return false
         return reader.isResumed && supportFragmentManager.fragments.lastOrNull() === reader
@@ -560,6 +577,43 @@ class ReaderActivity :
                 }
             }
             .launchIn(lifecycleScope)
+    }
+
+    private fun showTranslationDialog() {
+        buildAlertDialog(this, isCentered = true) {
+            setTitle(R.string.translate_by_ai)
+            val input = setEditText(
+                inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE,
+                singleLine = false,
+            )
+            setNegativeButton(android.R.string.cancel, null)
+            setPositiveButton(R.string.translate) { _, _ ->
+                val text = input.text?.toString()?.trim().orEmpty()
+                if (text.isEmpty()) {
+                    Snackbar.make(viewBinding.container, R.string.empty_value, Snackbar.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                lifecycleScope.launch {
+                    try {
+                        val translated = aiTranslationRepository.translate(text)
+                        buildAlertDialog(this@ReaderActivity, isCentered = true) {
+                            setTitle(R.string.translation_result)
+                            setMessage(translated)
+                            setPositiveButton(android.R.string.ok, null)
+                        }.show()
+                    } catch (e: Exception) {
+                        if (e is CancellationException) {
+                            throw e
+                        }
+                        Snackbar.make(
+                            viewBinding.container,
+                            e.message ?: getString(R.string.error_occurred),
+                            Snackbar.LENGTH_LONG,
+                        ).show()
+                    }
+                }
+            }
+        }.show()
     }
 
     private fun askForIncognitoMode() {

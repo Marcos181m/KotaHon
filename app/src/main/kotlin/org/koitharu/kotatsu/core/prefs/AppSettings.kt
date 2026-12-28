@@ -259,6 +259,34 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val zoomMode: ZoomMode
 		get() = prefs.getEnumValue(KEY_ZOOM_MODE, ZoomMode.FIT_CENTER)
 
+	val aiTranslationEndpoint: String
+		get() = prefs.getString(KEY_AI_TRANSLATION_ENDPOINT, "").orEmpty().trim()
+
+	val aiTranslationApiKey: String
+		get() = prefs.getString(KEY_AI_TRANSLATION_API_KEY, "").orEmpty().trim()
+
+	val aiTranslationModel: String
+		get() = prefs.getString(KEY_AI_TRANSLATION_MODEL, "gpt-4o-mini").orEmpty().trim()
+
+	val aiTranslationTargetLanguage: String
+		get() = prefs.getString(KEY_AI_TRANSLATION_TARGET_LANGUAGE, "Spanish").orEmpty().trim()
+
+	val customNetworkHeaders: Map<String, String>
+		get() = prefs.getString(KEY_CUSTOM_NETWORK_HEADERS, "")
+			.orEmpty()
+			.lineSequence()
+			.mapNotNull { line ->
+				val separator = line.indexOf(':')
+				if (separator <= 0) {
+					null
+				} else {
+					val name = line.substring(0, separator).trim()
+					val value = line.substring(separator + 1).trim()
+					if (name.isNotEmpty() && value.isNotEmpty()) name to value else null
+				}
+			}
+			.toMap()
+
 	val trackSources: Set<String>
 		get() = prefs.getStringSet(KEY_TRACK_SOURCES, null) ?: setOf(TRACK_FAVOURITES)
 
@@ -774,6 +802,11 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_UPDATES_UNSTABLE = "updates_unstable"
 		const val KEY_TIPS_CLOSED = "tips_closed"
 		const val KEY_SSL_BYPASS = "ssl_bypass"
+		const val KEY_CUSTOM_NETWORK_HEADERS = "custom_network_headers"
+		const val KEY_AI_TRANSLATION_ENDPOINT = "ai_translation_endpoint"
+		const val KEY_AI_TRANSLATION_API_KEY = "ai_translation_api_key"
+		const val KEY_AI_TRANSLATION_MODEL = "ai_translation_model"
+		const val KEY_AI_TRANSLATION_TARGET_LANGUAGE = "ai_translation_target_language"
 		const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 		const val KEY_READER_AUTOSCROLL_FAB = "as_fab"
 		const val KEY_MIRROR_SWITCHING = "mirror_switching"

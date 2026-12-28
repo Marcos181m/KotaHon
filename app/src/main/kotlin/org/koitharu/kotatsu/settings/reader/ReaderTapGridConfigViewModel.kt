@@ -43,12 +43,19 @@ class ReaderTapGridConfigViewModel @Inject constructor(
 		}
 	}
 
+	fun setDoubleTapAction(area: TapGridArea, action: TapAction?) {
+		launchJob(Dispatchers.Default) {
+			tapGridSettings.setDoubleTapAction(area, action)
+		}
+	}
+
 	private fun getData(): Map<TapGridArea, TapActions> {
 		val map = EnumMap<TapGridArea, TapActions>(TapGridArea::class.java)
 		for (area in TapGridArea.entries) {
 			map[area] = TapActions(
 				tapAction = tapGridSettings.getTapAction(area, isLongTap = false),
 				longTapAction = tapGridSettings.getTapAction(area, isLongTap = true),
+				doubleTapAction = tapGridSettings.getDoubleTapAction(area),
 			)
 		}
 		return map
@@ -57,5 +64,6 @@ class ReaderTapGridConfigViewModel @Inject constructor(
 	data class TapActions(
 		val tapAction: TapAction?,
 		val longTapAction: TapAction?,
+		val doubleTapAction: TapAction?,
 	)
 }
