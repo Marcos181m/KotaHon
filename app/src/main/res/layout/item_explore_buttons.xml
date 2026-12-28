@@ -5,6 +5,35 @@
 	android:layout_width="match_parent"
 	android:layout_height="wrap_content">
 
+	<com.google.android.material.button.MaterialButtonToggleGroup
+		android:id="@+id/group_explore_mode"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		app:checkedButton="@id/button_explore_sources"
+		app:singleSelection="true"
+		app:selectionRequired="true"
+		app:layout_constraintEnd_toEndOf="parent"
+		app:layout_constraintStart_toStartOf="parent"
+		app:layout_constraintTop_toTopOf="parent">
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_explore_sources"
+			style="@style/Widget.Material3.Button.TonalButton"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/explore_sources_tab" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_explore_for_you"
+			style="@style/Widget.Material3.Button.TonalButton"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_weight="1"
+			android:text="@string/for_you" />
+
+	</com.google.android.material.button.MaterialButtonToggleGroup>
+
 	<com.google.android.material.button.MaterialButton
 		android:id="@+id/button_local"
 		style="@style/Widget.Kotatsu.ExploreButton"
@@ -48,6 +77,6 @@
 		app:flow_wrapMode="aligned"
 		app:layout_constraintEnd_toEndOf="parent"
 		app:layout_constraintStart_toStartOf="parent"
-		app:layout_constraintTop_toTopOf="parent" />
+		app:layout_constraintTop_toBottomOf="@id/group_explore_mode" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

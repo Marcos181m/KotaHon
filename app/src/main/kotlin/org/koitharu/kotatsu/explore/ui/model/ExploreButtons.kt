@@ -4,6 +4,7 @@ import org.koitharu.kotatsu.list.ui.model.ListModel
 
 data class ExploreButtons(
 	val isRandomLoading: Boolean,
+	val isFeedMode: Boolean,
 ) : ListModel {
 
 	override fun areItemsTheSame(other: ListModel): Boolean {

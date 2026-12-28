@@ -17,11 +17,15 @@ import org.koitharu.kotatsu.core.util.ext.setProgressIcon
 import org.koitharu.kotatsu.core.util.ext.setTooltipCompat
 import org.koitharu.kotatsu.core.util.ext.textAndVisible
 import org.koitharu.kotatsu.databinding.ItemExploreButtonsBinding
+import org.koitharu.kotatsu.databinding.ItemExploreFeedBinding
+import org.koitharu.kotatsu.databinding.ItemExploreFeedHeaderBinding
 import org.koitharu.kotatsu.databinding.ItemExploreSourceGridBinding
 import org.koitharu.kotatsu.databinding.ItemExploreSourceListBinding
 import org.koitharu.kotatsu.databinding.ItemRecommendationBinding
 import org.koitharu.kotatsu.databinding.ItemRecommendationMangaBinding
 import org.koitharu.kotatsu.explore.ui.model.ExploreButtons
+import org.koitharu.kotatsu.explore.ui.model.ExploreFeedHeader
+import org.koitharu.kotatsu.explore.ui.model.ExploreFeedItem
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.explore.ui.model.RecommendationsItem
 import org.koitharu.kotatsu.list.ui.adapter.ListItemType
@@ -39,14 +43,63 @@ fun exploreButtonsAD(
 	binding.buttonDownloads.setOnClickListener(clickListener)
 	binding.buttonLocal.setOnClickListener(clickListener)
 	binding.buttonRandom.setOnClickListener(clickListener)
+	binding.buttonExploreSources.setOnClickListener(clickListener)
+	binding.buttonExploreForYou.setOnClickListener(clickListener)
 
 	bind {
+		binding.groupExploreMode.check(
+			if (item.isFeedMode) R.id.button_explore_for_you else R.id.button_explore_sources,
+		)
 		if (item.isRandomLoading) {
 			binding.buttonRandom.setProgressIcon()
 		} else {
 			binding.buttonRandom.setIconResource(R.drawable.ic_dice)
 		}
 		binding.buttonRandom.isClickable = !item.isRandomLoading
+	}
+}
+
+fun exploreFeedHeaderAD(
+	listener: ExploreListEventListener,
+) = adapterDelegateViewBinding<ExploreFeedHeader, ListModel, ItemExploreFeedHeaderBinding>(
+	{ layoutInflater, parent -> ItemExploreFeedHeaderBinding.inflate(layoutInflater, parent, false) },
+) {
+
+	binding.buttonFeedSources.setOnClickListener { listener.onFeedSourcesClick() }
+	binding.buttonFeedRefresh.setOnClickListener { listener.onFeedRefreshClick() }
+
+	bind {
+		binding.textViewSummary.text = context.getString(
+			R.string.explore_feed_summary,
+			item.mangaCount,
+			item.sourceCount,
+		)
+		if (item.isLoading) {
+			binding.buttonFeedRefresh.setProgressIcon()
+		} else {
+			binding.buttonFeedRefresh.setIconResource(R.drawable.ic_dice)
+		}
+		binding.buttonFeedRefresh.isClickable = !item.isLoading
+	}
+}
+
+fun exploreFeedItemAD(
+	itemClickListener: OnListItemClickListener<Manga>,
+) = adapterDelegateViewBinding<ExploreFeedItem, ListModel, ItemExploreFeedBinding>(
+	{ layoutInflater, parent -> ItemExploreFeedBinding.inflate(layoutInflater, parent, false) },
+) {
+
+	binding.root.setOnClickListener { view ->
+		itemClickListener.onItemClick(item.manga, view)
+	}
+	bind {
+		binding.imageViewSource.setImageAsync(item.source)
+		binding.textViewSource.text = item.source.getTitle(context)
+		binding.imageViewCover.setImageAsync(item.manga.coverUrl, item.manga)
+		binding.textViewTitle.text = item.manga.title
+		binding.textViewSubtitle.text = item.manga.tags
+			.take(3)
+			.joinToString { it.title }
 	}
 }
 

@@ -25,6 +25,8 @@ class ExploreAdapter(
 		addDelegate(ListItemType.HEADER, listHeaderAD(listener))
 		addDelegate(ListItemType.EXPLORE_SOURCE_LIST, exploreSourceListItemAD(clickListener))
 		addDelegate(ListItemType.EXPLORE_SOURCE_GRID, exploreSourceGridItemAD(clickListener))
+		addDelegate(ListItemType.EXPLORE_FEED_HEADER, exploreFeedHeaderAD(listener))
+		addDelegate(ListItemType.EXPLORE_FEED_ITEM, exploreFeedItemAD(mangaClickListener))
 		addDelegate(ListItemType.HINT_EMPTY, emptyHintAD(listener))
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())
 	}

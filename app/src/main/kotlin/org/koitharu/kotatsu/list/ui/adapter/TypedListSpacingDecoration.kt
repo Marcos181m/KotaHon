@@ -45,6 +45,8 @@ class TypedListSpacingDecoration(
 			ListItemType.DOWNLOAD,
 			ListItemType.HINT_EMPTY,
 			ListItemType.MANGA_LIST_DETAILED,
+			ListItemType.EXPLORE_FEED_HEADER,
+			ListItemType.EXPLORE_FEED_ITEM,
 				-> outRect.set(spacingNormal)
 
 			ListItemType.PAGE_THUMB -> outRect.set(spacingNormal)

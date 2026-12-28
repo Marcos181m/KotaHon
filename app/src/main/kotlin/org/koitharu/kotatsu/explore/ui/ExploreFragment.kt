@@ -17,10 +17,12 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.resolve.SnackbarErrorObserver
 import org.koitharu.kotatsu.core.model.LocalMangaSource
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.external.ExternalMangaSource
 import org.koitharu.kotatsu.core.ui.BaseFragment
@@ -39,6 +41,7 @@ import org.koitharu.kotatsu.core.util.ext.systemBarsInsets
 import org.koitharu.kotatsu.databinding.FragmentExploreBinding
 import org.koitharu.kotatsu.explore.ui.adapter.ExploreAdapter
 import org.koitharu.kotatsu.explore.ui.adapter.ExploreListEventListener
+import org.koitharu.kotatsu.explore.ui.model.FeedSourceOptions
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.list.ui.adapter.TypedListSpacingDecoration
 import org.koitharu.kotatsu.list.ui.model.ListHeader
@@ -85,6 +88,7 @@ class ExploreFragment :
 		viewModel.content.observe(viewLifecycleOwner, checkNotNull(exploreAdapter))
 		viewModel.onError.observeEvent(viewLifecycleOwner, SnackbarErrorObserver(binding.recyclerView, this))
 		viewModel.onOpenManga.observeEvent(viewLifecycleOwner, ::onOpenManga)
+		viewModel.onShowFeedSources.observeEvent(viewLifecycleOwner, ::showFeedSourcePicker)
 		viewModel.onActionDone.observeEvent(viewLifecycleOwner, ReversibleActionObserver(binding.recyclerView))
 		viewModel.isGrid.observe(viewLifecycleOwner, ::onGridModeChanged)
 		viewModel.onShowSuggestionsTip.observeEvent(viewLifecycleOwner) {
@@ -122,6 +126,8 @@ class ExploreFragment :
 
 	override fun onClick(v: View) {
 		when (v.id) {
+			R.id.button_explore_sources -> viewModel.setFeedMode(false)
+			R.id.button_explore_for_you -> viewModel.setFeedMode(true)
 			R.id.button_local -> router.openList(LocalMangaSource, null, null)
 			R.id.button_bookmarks -> router.openBookmarks()
 			R.id.button_more -> router.openSuggestions()
@@ -147,7 +153,17 @@ class ExploreFragment :
 
 	override fun onRetryClick(error: Throwable) = Unit
 
-	override fun onEmptyActionClick() = router.openSourcesCatalog()
+	override fun onEmptyActionClick() {
+		if (viewModel.isFeedMode.value) {
+			viewModel.showFeedSourcePicker()
+		} else {
+			router.openSourcesCatalog()
+		}
+	}
+
+	override fun onFeedSourcesClick() = viewModel.showFeedSourcePicker()
+
+	override fun onFeedRefreshClick() = viewModel.refreshFeed()
 
 	override fun onSelectionChanged(controller: ListSelectionController, count: Int) {
 		viewBinding?.recyclerView?.invalidateItemDecorations()
@@ -244,6 +260,31 @@ class ExploreFragment :
 			.setPositiveButton(R.string.enable, listener)
 			.setNegativeButton(R.string.no_thanks, listener)
 			.create()
+			.show()
+	}
+
+	private fun showFeedSourcePicker(options: FeedSourceOptions) {
+		if (options.sources.isEmpty()) {
+			router.openSourcesCatalog()
+			return
+		}
+		val selected = options.selectedSourceNames.toMutableSet()
+		val sourceNames = options.sources.map { it.getTitle(requireContext()) }.toTypedArray()
+		val checkedItems = BooleanArray(options.sources.size) { index ->
+			options.sources[index].name in selected
+		}
+		MaterialAlertDialogBuilder(requireContext())
+			.setTitle(R.string.choose_sites)
+			.setMultiChoiceItems(sourceNames, checkedItems) { _, index, isChecked ->
+				val sourceName = options.sources[index].name
+				if (isChecked) {
+					selected.add(sourceName)
+				} else {
+					selected.remove(sourceName)
+				}
+			}
+			.setNegativeButton(R.string.close, null)
+			.setPositiveButton(R.string.save) { _, _ -> viewModel.setFeedSources(selected) }
 			.show()
 	}
 

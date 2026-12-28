@@ -4,6 +4,9 @@ import androidx.collection.LongSet
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,6 +15,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.MangaSourceInfo
 import org.koitharu.kotatsu.core.os.AppShortcutManager
@@ -23,9 +28,13 @@ import org.koitharu.kotatsu.core.ui.util.ReversibleAction
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.core.util.ext.combine
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.explore.domain.ExploreRepository
 import org.koitharu.kotatsu.explore.ui.model.ExploreButtons
+import org.koitharu.kotatsu.explore.ui.model.ExploreFeedHeader
+import org.koitharu.kotatsu.explore.ui.model.ExploreFeedItem
+import org.koitharu.kotatsu.explore.ui.model.FeedSourceOptions
 import org.koitharu.kotatsu.explore.ui.model.MangaSourceItem
 import org.koitharu.kotatsu.explore.ui.model.RecommendationsItem
 import org.koitharu.kotatsu.list.ui.model.EmptyHint
@@ -68,7 +77,14 @@ class ExploreViewModel @Inject constructor(
 	val onOpenManga = MutableEventFlow<Manga>()
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
+	val onShowFeedSources = MutableEventFlow<FeedSourceOptions>()
+	private val _isFeedMode = MutableStateFlow(false)
+	val isFeedMode: StateFlow<Boolean> = _isFeedMode
 	private val isRandomLoading = MutableStateFlow(false)
+	private val feedState = MutableStateFlow(ExploreFeedState())
+	private val feedUiState = kotlinx.coroutines.flow.combine(_isFeedMode, feedState) { isFeedMode, feed ->
+		ExploreFeedUiState(isFeedMode, feed)
+	}
 
 	val content: StateFlow<List<ListModel>> = isLoading.flatMapLatest { loading ->
 		if (loading) {
@@ -97,6 +113,97 @@ class ExploreViewModel @Inject constructor(
 				onOpenManga.call(manga)
 			} finally {
 				isRandomLoading.value = false
+			}
+		}
+	}
+
+	fun setFeedMode(isForYou: Boolean) {
+		_isFeedMode.value = isForYou
+		if (isForYou && !feedState.value.hasLoaded) {
+			refreshFeed()
+		}
+	}
+
+	fun showFeedSourcePicker() {
+		launchJob(Dispatchers.IO) {
+			val enabledSources = sourcesRepository.getEnabledSources()
+			val sources = enabledSources.map { source ->
+				source as? MangaSourceInfo ?: MangaSourceInfo(source, isEnabled = true, isPinned = false)
+			}
+			val selected = if (settings.isExploreFeedSourcesConfigured) {
+				settings.exploreFeedSources
+			} else {
+				getDefaultFeedSourceNames(enabledSources)
+			}
+			onShowFeedSources.call(FeedSourceOptions(sources, selected))
+		}
+	}
+
+	fun setFeedSources(sourceNames: Set<String>) {
+		settings.exploreFeedSources = sourceNames
+		feedState.value = ExploreFeedState()
+		refreshFeed()
+	}
+
+	fun refreshFeed() {
+		if (feedState.value.isLoading) {
+			return
+		}
+		feedState.value = feedState.value.copy(
+			items = emptyList(),
+			sourceCount = 0,
+			isLoading = true,
+			hasLoaded = false,
+		)
+		launchJob(Dispatchers.IO) {
+			try {
+				val enabledSources = sourcesRepository.getEnabledSources()
+				val selectedNames = if (settings.isExploreFeedSourcesConfigured) {
+					settings.exploreFeedSources
+				} else {
+					getDefaultFeedSourceNames(enabledSources)
+				}
+				val selectedSources = enabledSources
+					.filter { it.name in selectedNames }
+					.shuffled()
+				if (selectedSources.isEmpty()) {
+					feedState.value = ExploreFeedState(hasLoaded = true)
+					return@launchJob
+				}
+				val semaphore = Semaphore(FEED_MAX_CONCURRENT_REQUESTS)
+				val results = coroutineScope {
+					selectedSources.map { source ->
+						async {
+							semaphore.withPermit {
+								runCatchingCancellable {
+									exploreRepository.findRandomManga(source, tagsLimit = 8)
+								}.onFailure { error ->
+									error.printStackTraceDebug()
+								}.map { manga ->
+									ExploreFeedItem(
+										source = source as? MangaSourceInfo
+											?: MangaSourceInfo(source, isEnabled = true, isPinned = false),
+										manga = manga,
+									)
+								}
+							}
+						}
+					}.awaitAll()
+				}
+				feedState.value = ExploreFeedState(
+					items = results.mapNotNull { it.getOrNull() },
+					sourceCount = selectedSources.size,
+					hasLoaded = true,
+				)
+				if (results.all { it.isFailure }) {
+					val error = results.firstNotNullOfOrNull { it.exceptionOrNull() }
+						?: NoSuchElementException("No manga could be loaded from selected sources")
+					errorEvent.call(error)
+				}
+			} finally {
+				if (feedState.value.isLoading) {
+					feedState.value = feedState.value.copy(isLoading = false, hasLoaded = true)
+				}
 			}
 		}
 	}
@@ -145,8 +252,18 @@ class ExploreViewModel @Inject constructor(
 		isRandomLoading,
 		isAllSourcesEnabled,
 		sourcesRepository.observeHasNewSourcesForBadge(),
-	) { content, suggestions, grid, randomLoading, allSourcesEnabled, newSources ->
-		buildList(content, suggestions, grid, randomLoading, allSourcesEnabled, newSources)
+		feedUiState,
+	) { content, suggestions, grid, randomLoading, allSourcesEnabled, newSources, feed ->
+		buildList(
+			content,
+			suggestions,
+			grid,
+			randomLoading,
+			allSourcesEnabled,
+			newSources,
+			feed.isFeedMode,
+			feed.feed,
+		)
 	}.withErrorHandling()
 
 	private fun buildList(
@@ -156,9 +273,31 @@ class ExploreViewModel @Inject constructor(
 		randomLoading: Boolean,
 		allSourcesEnabled: Boolean,
 		hasNewSources: Boolean,
+		isFeedMode: Boolean,
+		feed: ExploreFeedState,
 	): List<ListModel> {
 		val result = ArrayList<ListModel>(sources.size + 3)
-		result += ExploreButtons(randomLoading)
+		result += ExploreButtons(randomLoading, isFeedMode)
+		if (isFeedMode) {
+			result += ExploreFeedHeader(
+				sourceCount = feed.sourceCount,
+				mangaCount = feed.items.size,
+				isLoading = feed.isLoading,
+			)
+			if (feed.items.isNotEmpty()) {
+				result.addAll(feed.items)
+			} else if (feed.isLoading) {
+				result += LoadingState
+			} else {
+				result += EmptyHint(
+					icon = R.drawable.ic_empty_common,
+					textPrimary = R.string.explore_feed_empty,
+					textSecondary = R.string.explore_feed_empty_text,
+					actionStringRes = R.string.explore_feed_choose_sites,
+				)
+			}
+			return result
+		}
 		if (recommendation.isNotEmpty()) {
 			result += ListHeader(R.string.suggestions, R.string.more, R.id.nav_suggestions)
 			result += RecommendationsItem(recommendation.toRecommendationList())
@@ -182,7 +321,7 @@ class ExploreViewModel @Inject constructor(
 	}
 
 	private fun getLoadingStateList() = listOf(
-		ExploreButtons(isRandomLoading.value),
+		ExploreButtons(isRandomLoading.value, _isFeedMode.value),
 		LoadingState,
 	)
 
@@ -193,6 +332,22 @@ class ExploreViewModel @Inject constructor(
 			}.getOrDefault(emptyList())
 		} else {
 			emptyList()
+		}
+	}
+
+	private suspend fun getDefaultFeedSourceNames(enabledSources: List<MangaSource>): Set<String> {
+		val enabledNames = enabledSources.mapTo(HashSet()) { it.name }
+		val pinnedNames = sourcesRepository.getPinnedSources()
+			.mapTo(HashSet()) { it.name }
+			.intersect(enabledNames)
+		if (pinnedNames.isNotEmpty()) {
+			return pinnedNames
+		}
+		val recentNames = sourcesRepository.getTopSources(FEED_DEFAULT_SOURCE_COUNT)
+			.mapTo(HashSet()) { it.name }
+			.intersect(enabledNames)
+		return recentNames.ifEmpty {
+			enabledSources.take(FEED_DEFAULT_SOURCE_COUNT).mapTo(LinkedHashSet()) { it.name }
 		}
 	}
 
@@ -209,5 +364,19 @@ class ExploreViewModel @Inject constructor(
 
 		private const val TIP_SUGGESTIONS = "suggestions"
 		private const val SUGGESTIONS_COUNT = 8
+		private const val FEED_MAX_CONCURRENT_REQUESTS = 3
+		private const val FEED_DEFAULT_SOURCE_COUNT = 8
 	}
+
+	private data class ExploreFeedState(
+		val items: List<ExploreFeedItem> = emptyList(),
+		val sourceCount: Int = 0,
+		val isLoading: Boolean = false,
+		val hasLoaded: Boolean = false,
+	)
+
+	private data class ExploreFeedUiState(
+		val isFeedMode: Boolean,
+		val feed: ExploreFeedState,
+	)
 }

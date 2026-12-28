@@ -35,6 +35,15 @@
     <string name="processing_">Procesando…</string>
     <string name="download_complete">Descargado</string>
     <string name="downloads">Descargas</string>
+    <string name="explore_sources_tab">Fuentes</string>
+    <string name="for_you">Para ti</string>
+    <string name="choose_sites">Elegir sitios</string>
+    <string name="randomize">Aleatorizar</string>
+    <string name="explore_feed_summary">%1$d mangas de %2$d sitios</string>
+    <string name="recommended">Selección para ti</string>
+    <string name="explore_feed_empty">No hay mangas para mostrar</string>
+    <string name="explore_feed_empty_text">Elige los sitios de manga habilitados para crear tu feed.</string>
+    <string name="explore_feed_choose_sites">Elegir sitios</string>
     <string name="by_name">Nombre</string>
     <string name="popular">Popular</string>
     <string name="updated">Actualización</string>
