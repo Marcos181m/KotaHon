@@ -38,7 +38,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon '-Dorg.gradle.jvmargs=-Xmx4096M -XX:MaxMetaspaceSize=1024M -Dkotlin.daemon.jvm.options=-Xmx2048M -Dfile.encoding=UTF-8' :app:assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
