@@ -23,7 +23,7 @@
 			android:background="?colorSurfaceContainer"
 			android:orientation="horizontal"
 			app:allowRgb565="true"
-			app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Kotatsu.Cover"
+			app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Kotatsu.Cover.Large"
 			tools:ignore="ContentDescription"
 			tools:src="@tools:sample/backgrounds/scenic[5]" />
 
@@ -31,8 +31,19 @@
 			android:id="@+id/progressView"
 			android:layout_width="@dimen/card_indicator_size"
 			android:layout_height="@dimen/card_indicator_size"
-			android:layout_gravity="bottom|end"
+			android:layout_gravity="bottom|start"
 			android:layout_margin="@dimen/card_indicator_offset" />
+
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/buttonRead"
+			style="@style/Widget.Kotatsu.Button.Icon"
+			android:layout_width="40dp"
+			android:layout_height="40dp"
+			android:layout_gravity="bottom|end"
+			android:layout_margin="@dimen/card_indicator_offset"
+			android:contentDescription="@string/read_now"
+			app:icon="@drawable/ic_play_arrow"
+			app:iconTint="?colorOnPrimary" />
 
 		<org.koitharu.kotatsu.core.ui.widgets.IconsView
 			android:id="@+id/iconsView"

@@ -266,7 +266,15 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getString(KEY_AI_TRANSLATION_API_KEY, "").orEmpty().trim()
 
 	val aiTranslationModel: String
-		get() = prefs.getString(KEY_AI_TRANSLATION_MODEL, "gpt-4o-mini").orEmpty().trim()
+		get() {
+			val selectedModel = prefs.getString(KEY_AI_TRANSLATION_MODEL, "gpt-4o-mini").orEmpty().trim()
+			return if (selectedModel == AI_TRANSLATION_MODEL_CUSTOM) {
+				prefs.getString(KEY_AI_TRANSLATION_CUSTOM_MODEL, "").orEmpty().trim()
+					.ifBlank { "gpt-4o-mini" }
+			} else {
+				selectedModel.ifBlank { "gpt-4o-mini" }
+			}
+		}
 
 	val aiTranslationTargetLanguage: String
 		get() = prefs.getString(KEY_AI_TRANSLATION_TARGET_LANGUAGE, "Spanish").orEmpty().trim()
@@ -806,7 +814,9 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_AI_TRANSLATION_ENDPOINT = "ai_translation_endpoint"
 		const val KEY_AI_TRANSLATION_API_KEY = "ai_translation_api_key"
 		const val KEY_AI_TRANSLATION_MODEL = "ai_translation_model"
+		const val KEY_AI_TRANSLATION_CUSTOM_MODEL = "ai_translation_custom_model"
 		const val KEY_AI_TRANSLATION_TARGET_LANGUAGE = "ai_translation_target_language"
+		const val AI_TRANSLATION_MODEL_CUSTOM = "__custom__"
 		const val KEY_READER_AUTOSCROLL_SPEED = "as_speed"
 		const val KEY_READER_AUTOSCROLL_FAB = "as_fab"
 		const val KEY_MIRROR_SWITCHING = "mirror_switching"

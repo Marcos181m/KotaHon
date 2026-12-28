@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.View
+import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
@@ -31,6 +32,7 @@ class ReaderSettingsFragment :
 
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
 		addPreferencesFromResource(R.xml.pref_reader)
+		setupAiTranslationModelPreference()
 		findPreference<ListPreference>(AppSettings.KEY_READER_MODE)?.run {
 			entryValues = ReaderMode.entries.names()
 			setDefaultValueCompat(ReaderMode.STANDARD.name)
@@ -99,5 +101,29 @@ class ReaderSettingsFragment :
 		findPreference<Preference>(AppSettings.KEY_READER_MODE_DETECT)?.run {
 			isEnabled = settings.defaultReaderMode != ReaderMode.WEBTOON
 		}
+	}
+
+	private fun setupAiTranslationModelPreference() {
+		val modelPreference = findPreference<ListPreference>(AppSettings.KEY_AI_TRANSLATION_MODEL) ?: return
+		val customModelPreference =
+			findPreference<EditTextPreference>(AppSettings.KEY_AI_TRANSLATION_CUSTOM_MODEL) ?: return
+		modelPreference.entryValues = resources.getStringArray(R.array.ai_translation_model_values)
+		modelPreference.setDefaultValueCompat("gpt-4o-mini")
+
+		val currentModel = settings.aiTranslationModel
+		if (
+			currentModel.isNotBlank() &&
+			modelPreference.findIndexOfValue(currentModel) < 0 &&
+			currentModel != AppSettings.AI_TRANSLATION_MODEL_CUSTOM
+		) {
+			customModelPreference.text = currentModel
+			modelPreference.value = AppSettings.AI_TRANSLATION_MODEL_CUSTOM
+		}
+
+		modelPreference.onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _, value ->
+			customModelPreference.isVisible = value == AppSettings.AI_TRANSLATION_MODEL_CUSTOM
+			true
+		}
+		customModelPreference.isVisible = modelPreference.value == AppSettings.AI_TRANSLATION_MODEL_CUSTOM
 	}
 }

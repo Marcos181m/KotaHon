@@ -12,7 +12,9 @@ open class MangaListAdapter(
 	init {
 		addDelegate(ListItemType.MANGA_LIST, mangaListItemAD(listener))
 		addDelegate(ListItemType.MANGA_LIST_DETAILED, mangaListDetailedItemAD(listener))
-		addDelegate(ListItemType.MANGA_GRID, mangaGridItemAD(sizeResolver, listener))
+		addDelegate(ListItemType.MANGA_GRID, mangaGridItemAD(sizeResolver, listener) { item, view ->
+			listener.onReadClick(item.manga, view)
+		})
 		addDelegate(ListItemType.FOOTER_LOADING, loadingFooterAD())
 		addDelegate(ListItemType.STATE_LOADING, loadingStateAD())
 		addDelegate(ListItemType.STATE_ERROR, errorStateListAD(listener))

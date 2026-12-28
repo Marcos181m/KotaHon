@@ -1,5 +1,6 @@
 package org.koitharu.kotatsu.list.ui.adapter
 
+import android.view.View
 import androidx.core.view.isVisible
 import com.hannesdorfmann.adapterdelegates4.dsl.adapterDelegateViewBinding
 import org.koitharu.kotatsu.R
@@ -16,12 +17,17 @@ import org.koitharu.kotatsu.list.ui.size.ItemSizeResolver
 fun mangaGridItemAD(
 	sizeResolver: ItemSizeResolver,
 	clickListener: OnListItemClickListener<MangaListModel>,
+	onReadClick: ((MangaGridModel, View) -> Unit)? = null,
 ) = adapterDelegateViewBinding<MangaGridModel, ListModel, ItemMangaGridBinding>(
 	{ inflater, parent -> ItemMangaGridBinding.inflate(inflater, parent, false) },
 ) {
 
 	AdapterDelegateClickListenerAdapter(this, clickListener).attach(itemView)
 	sizeResolver.attachToView(itemView, binding.textViewTitle, binding.progressView)
+	binding.buttonRead.setOnClickListener { view ->
+		onReadClick?.invoke(item, view)
+	}
+	binding.buttonRead.visibility = if (onReadClick == null) View.GONE else View.VISIBLE
 
 	bind { payloads ->
 		itemView.setTooltipCompat(item.getSummary(context))

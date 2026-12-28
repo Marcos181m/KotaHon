@@ -385,9 +385,10 @@ class DetailsActivity :
 				ListItemType.MANGA_GRID,
 				mangaGridItemAD(
 					sizeResolver = StaticItemSizeResolver(resources.getDimensionPixelSize(R.dimen.smaller_grid_width)),
-				) { item, view ->
-					router.openDetails(item.toMangaWithOverride())
-				},
+					clickListener = { item, view ->
+						router.openDetails(item.toMangaWithOverride())
+					},
+				),
 			).also { rv.adapter = it }
 		adapter.items = related
 		viewBinding.groupRelated.isVisible = true

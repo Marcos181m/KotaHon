@@ -589,7 +589,12 @@
     <string name="ai_translation_endpoint_summary">OpenAI-compatible chat completions URL</string>
     <string name="ai_translation_api_key">AI API key</string>
     <string name="ai_translation_model">AI model</string>
+    <string name="ai_translation_model_summary">Choose a model supported by your API endpoint</string>
+    <string name="ai_translation_model_custom">Custom model identifier</string>
+    <string name="ai_translation_model_custom_summary">Enter the exact model name supported by your endpoint</string>
     <string name="ai_translation_target_language">Target language</string>
+    <string name="read_now">Read now</string>
+    <string name="custom">Custom</string>
     <string name="custom_network_headers">Custom network headers</string>
     <string name="custom_network_headers_summary">One header per line: Header-Name: value</string>
     <string name="none">None</string>

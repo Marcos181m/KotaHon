@@ -43,10 +43,19 @@
 			android:key="ai_translation_api_key"
 			android:title="@string/ai_translation_api_key" />
 
-		<EditTextPreference
+		<ListPreference
 			android:defaultValue="gpt-4o-mini"
+			android:entries="@array/ai_translation_models"
+			android:entryValues="@array/ai_translation_model_values"
 			android:key="ai_translation_model"
-			android:title="@string/ai_translation_model" />
+			android:summary="@string/ai_translation_model_summary"
+			android:title="@string/ai_translation_model"
+			app:useSimpleSummaryProvider="true" />
+
+		<EditTextPreference
+			android:key="ai_translation_custom_model"
+			android:summary="@string/ai_translation_model_custom_summary"
+			android:title="@string/ai_translation_model_custom" />
 
 		<EditTextPreference
 			android:defaultValue="Spanish"
