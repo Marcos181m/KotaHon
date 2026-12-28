@@ -37,13 +37,32 @@ jobs:
       - name: Cache Android debug signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
+          path: ${{ runner.temp }}/android-debug.keystore
           key: android-debug-signing-key-v1-${{ github.ref_name }}
+
+      - name: Create Android debug signing key if needed
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ runner.temp }}/android-debug.keystore
+        run: |
+          if [ ! -f "$ANDROID_DEBUG_KEYSTORE" ]; then
+            keytool -genkeypair -v \
+              -keystore "$ANDROID_DEBUG_KEYSTORE" \
+              -storetype JKS \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
+        env:
+          ANDROID_DEBUG_KEYSTORE: ${{ runner.temp }}/android-debug.keystore
         run: ./gradlew --no-daemon '-Dorg.gradle.jvmargs=-Xmx4096M -XX:MaxMetaspaceSize=1024M -Dkotlin.daemon.jvm.options=-Xmx2048M -Dfile.encoding=UTF-8' :app:assembleDebug
 
       - name: Verify APK signature

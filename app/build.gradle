@@ -53,6 +53,18 @@ android {
 			applicationIdSuffix = '.nightly'
 		}
 	}
+	def ciDebugKeystore = System.getenv('ANDROID_DEBUG_KEYSTORE')
+	if (ciDebugKeystore) {
+		signingConfigs {
+			ciDebug {
+				storeFile file(ciDebugKeystore)
+				storePassword 'android'
+				keyAlias 'androiddebugkey'
+				keyPassword 'android'
+			}
+		}
+		buildTypes.debug.signingConfig = signingConfigs.ciDebug
+	}
 	buildFeatures {
 		viewBinding true
 		buildConfig true
